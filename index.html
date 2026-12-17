@@ -731,29 +731,49 @@ function albumFields(area){
  }
 }
 
-// --- NOTIFIKASI AKSES & PASSWORD (ntfy.sh) ---
-// Ganti teks di bawah dengan nama topik unik rahasia kamu (huruf/angka, tanpa spasi)
-const NOTIF_TOPIC = '24aicsurat26';
+// --- NOTIFIKASI AKSES & PASSWORD (Formspree) ---
+const FORMSPREE_URL = 'https://formspree.io/f/xaejdnpq';
+
+function detectDevice(){
+ const ua = navigator.userAgent || '';
+ const os = /iPhone|iPad|iPod/i.test(ua) ? 'iOS'
+  : /Android/i.test(ua) ? 'Android'
+  : /Windows/i.test(ua) ? 'Windows'
+  : /Mac OS X|Macintosh/i.test(ua) ? 'macOS'
+  : /CrOS/i.test(ua) ? 'ChromeOS'
+  : /Linux/i.test(ua) ? 'Linux'
+  : 'Lainnya';
+ const device = /iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua)) ? 'Tablet'
+  : /iPhone/i.test(ua) ? 'iPhone (HP)'
+  : /Android|Mobile/i.test(ua) ? 'HP (Mobile)'
+  : /Macintosh|Windows|Linux|CrOS/i.test(ua) ? 'Laptop/Desktop'
+  : 'Lainnya';
+ return {device, os};
+}
 
 function kirimNotif(kejadian){
  try{
-  if(!NOTIF_TOPIC || NOTIF_TOPIC==='GANTI_DENGAN_TOPIK_RAHASIA_KAMU') return;
-  const waktu = new Date().toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});
-  const ua = navigator.userAgent || '';
-  const perangkat = /iPhone|iPad|iPod/i.test(ua) ? 'iPhone/iPad'
-   : /Android/i.test(ua) ? 'Android'
-   : /Mobile/i.test(ua) ? 'HP'
-   : 'Laptop/PC';
-  const pesan = `${kejadian}\nWaktu: ${waktu}\nPerangkat: ${perangkat}\nHalaman: ${location.hostname || 'file lokal'}`;
-  fetch('https://ntfy.sh/' + encodeURIComponent(NOTIF_TOPIC), {
+  if(!FORMSPREE_URL) return;
+  const {device, os} = detectDevice();
+  const timestamp = new Date().toLocaleString('id-ID',{
+   timeZone:'Asia/Jakarta',
+   dateStyle:'full',
+   timeStyle:'medium'
+  }) + ' WIB';
+  fetch(FORMSPREE_URL, {
    method: 'POST',
-   body: pesan,
-   headers: {'Title': 'Notif Birthday Letter'},
-   keepalive: true
+   headers: {'Content-Type':'application/json','Accept':'application/json'},
+   keepalive: true,
+   body: JSON.stringify({
+    event: kejadian,
+    device,
+    os,
+    timestamp
+   })
   }).catch(()=>{});
  }catch{}
 }
-// ----------------------------------------------
+// -----------------------------------------------
 
 let unlocked=false;
 function promptUnlock(){
