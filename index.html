@@ -731,6 +731,30 @@ function albumFields(area){
  }
 }
 
+// --- NOTIFIKASI AKSES & PASSWORD (ntfy.sh) ---
+// Ganti teks di bawah dengan nama topik unik rahasia kamu (huruf/angka, tanpa spasi)
+const NOTIF_TOPIC = '24aicsurat26';
+
+function kirimNotif(kejadian){
+ try{
+  if(!NOTIF_TOPIC || NOTIF_TOPIC==='GANTI_DENGAN_TOPIK_RAHASIA_KAMU') return;
+  const waktu = new Date().toLocaleString('id-ID',{dateStyle:'medium',timeStyle:'short'});
+  const ua = navigator.userAgent || '';
+  const perangkat = /iPhone|iPad|iPod/i.test(ua) ? 'iPhone/iPad'
+   : /Android/i.test(ua) ? 'Android'
+   : /Mobile/i.test(ua) ? 'HP'
+   : 'Laptop/PC';
+  const pesan = `${kejadian}\nWaktu: ${waktu}\nPerangkat: ${perangkat}\nHalaman: ${location.hostname || 'file lokal'}`;
+  fetch('https://ntfy.sh/' + encodeURIComponent(NOTIF_TOPIC), {
+   method: 'POST',
+   body: pesan,
+   headers: {'Title': 'Notif Birthday Letter'},
+   keepalive: true
+  }).catch(()=>{});
+ }catch{}
+}
+// ----------------------------------------------
+
 let unlocked=false;
 function promptUnlock(){
  const form=E('form','passForm'),prompt=labelFor('Masukkan kode surat untuk membuka','passcode'),field=E('input'),warning=E('span','warning');
@@ -749,6 +773,7 @@ function promptUnlock(){
    const k=await crypto.subtle.deriveBits({name:'PBKDF2',iterations:600000,salt:bytes(SEAL.g[0]),hash:'SHA-256'},material,128);
    const decoded=await unlock(b64(new Uint8Array(k)),SEAL.g[1]);if(!safeDoc(decoded))throw Error();
    field.value='';field.blur();original=decoded;doc=clone(decoded);canEdit=false;unlocked=true;
+   kirimNotif('Password BERHASIL dimasukkan! Surat sudah dibuka');
    $('pop').close();$('spot').hidden=false;openLetter();
   }catch{retry('Kode belum cocok. Coba periksa lagi, ya.')}
  };
@@ -771,6 +796,12 @@ function entrance(){promptUnlock();}
   $('spot').hidden=!SHOW_MUSIC;
   editMode(false);
   document.title='Birthday Letter untuk Sayang';
+  try{
+   if(!sessionStorage.getItem('bl_notif_visit')){
+    sessionStorage.setItem('bl_notif_visit','1');
+    kirimNotif('Ada yang membuka halaman Birthday Letter');
+   }
+  }catch{kirimNotif('Ada yang membuka halaman Birthday Letter');}
   return;
  }
  const code=pack?'e'+pack.access:location.hash.slice(1);if(!code){closed(false);return}
